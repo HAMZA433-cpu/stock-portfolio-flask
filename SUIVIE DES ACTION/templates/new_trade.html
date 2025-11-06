@@ -1,0 +1,67 @@
+{% extends "base.html" %} {% block title %}New Trade{% endblock %} {% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">➕ Add New Trade</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/trade/new">
+                    <div class="mb-3">
+                        <label for="date" class="form-label">Date <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="date" name="date" value="{{ request.form.get('date', '') }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="symbol" class="form-label">Symbol <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="symbol" name="symbol" placeholder="e.g., AAPL, ATW, BCP" value="{{ request.form.get('symbol', '') }}" required>
+                        <small class="text-muted">Will be converted to uppercase</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="type" class="form-label">Transaction Type <span class="text-danger">*</span></label>
+                        <select class="form-select" id="type" name="type" required>
+                            <option value="">-- Select Type --</option>
+                            <option value="BUY" {% if request.form.get('type') == 'BUY' %}selected{% endif %}>BUY</option>
+                            <option value="SELL" {% if request.form.get('type') == 'SELL' %}selected{% endif %}>SELL</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Quantity <span class="text-danger">*</span></label>
+                        <input type="number" step="0.0001" class="form-control" id="quantity" name="quantity" placeholder="e.g., 100" value="{{ request.form.get('quantity', '') }}" required>
+                        <small class="text-muted">Must be greater than 0</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="price_per_unit" class="form-label">Price per Unit (MAD) <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" class="form-control" id="price_per_unit" name="price_per_unit" placeholder="e.g., 150.50" value="{{ request.form.get('price_per_unit', '') }}" required>
+                        <small class="text-muted">Must be greater than 0</small>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            💾 Save Trade
+                        </button>
+                        <a href="/" class="btn btn-outline-secondary">
+                            ← Back to Portfolio
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <h6>📝 Instructions:</h6>
+                <ul class="small">
+                    <li>All fields are required</li>
+                    <li>Symbols will be automatically converted to uppercase</li>
+                    <li>Quantity and price must be positive numbers</li>
+                    <li>Use BUY for purchases and SELL for sales</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

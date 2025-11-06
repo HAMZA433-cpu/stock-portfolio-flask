@@ -1,0 +1,203 @@
+{% extends "base.html" %} {% block title %}Portfolio Dashboard{% endblock %} {% block content %}
+
+<!-- Trading Hero Section -->
+<div class="trading-hero text-white text-center">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="bi bi-bar-chart-fill"></i> Portfolio Dashboard
+        </h1>
+        <p class="lead mb-0">
+            <span class="live-indicator"></span> Real-time Market Analysis & Portfolio Management
+        </p>
+    </div>
+</div>
+
+<!-- Portfolio Stats Cards -->
+{% if positions %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase">Total Positions</h6>
+                <h2 class="mb-0 text-primary">{{ positions|length }}</h2>
+                <small class="text-muted"><i class="bi bi-graph-up"></i> Active Symbols</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase">Total P&L</h6>
+                {% set total_pnl = positions|selectattr('pnl', 'defined')|map(attribute='pnl')|select('number')|sum %}
+                <h2 class="mb-0 {{ 'positive' if total_pnl >= 0 else 'negative' }}">
+                    {{ "%.2f"|format(total_pnl) }} MAD
+                </h2>
+                <small class="text-muted"><i class="bi bi-currency-dollar"></i> Unrealized Gains/Loss</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase">Portfolio Status</h6>
+                <h2 class="mb-0 text-success">
+                    <i class="bi bi-check-circle-fill"></i>
+                </h2>
+                <small class="text-muted">All Systems Active</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Main Portfolio Table -->
+<div class="card">
+    <div class="card-header">
+        <div class="row align-items-center">
+            <div class="col">
+                <h4 class="mb-0">
+                    <i class="bi bi-briefcase-fill"></i> Portfolio Positions
+                </h4>
+            </div>
+            <div class="col-auto">
+                <span class="badge bg-success">
+                    <i class="bi bi-clock-fill"></i> Live Data
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if positions %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th><i class="bi bi-tag-fill"></i> Symbol</th>
+                        <th class="text-end"><i class="bi bi-calculator"></i> Quantity</th>
+                        <th class="text-end"><i class="bi bi-cash-stack"></i> Avg Cost</th>
+                        <th class="text-end"><i class="bi bi-graph-up-arrow"></i> Last Price</th>
+                        <th class="text-end"><i class="bi bi-wallet2"></i> P&L Latent</th>
+                        <th class="text-center"><i class="bi bi-gear-fill"></i> Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for position in positions %}
+                    <tr>
+                        <td>
+                            <strong class="text-primary fs-5">{{ position.symbol }}</strong>
+                        </td>
+                        <td class="text-end">
+                            <span class="badge bg-info">{{ "%.4f"|format(position.total_quantity) }}</span>
+                        </td>
+                        <td class="text-end">
+                            {% if position.average_cost %}
+                            <strong>{{ "%.2f"|format(position.average_cost) }}</strong> {% else %}
+                            <span class="text-muted">N/A</span> {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if position.last_price %}
+                            <strong class="text-primary">{{ "%.2f"|format(position.last_price) }}</strong> {% else %}
+                            <span class="text-muted">N/A</span> {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if position.pnl is not none %}
+                            <span class="fs-5 {{ 'positive' if position.pnl >= 0 else 'negative' }}">
+                                <i class="bi bi-{{ 'arrow-up-circle-fill' if position.pnl >= 0 else 'arrow-down-circle-fill' }}"></i>
+                                {{ "%.2f"|format(position.pnl) }}
+                            </span> {% else %}
+                            <span class="text-muted">N/A</span> {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#priceModal{{ position.symbol }}">
+                                <i class="bi bi-pencil-square"></i> Update Price
+                            </button>
+
+                            <!-- Price Update Modal -->
+                            <div class="modal fade" id="priceModal{{ position.symbol }}" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-primary text-white">
+                                            <h5 class="modal-title">
+                                                <i class="bi bi-graph-up"></i> Update Price: {{ position.symbol }}
+                                            </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="POST" action="/update_price/{{ position.symbol }}">
+                                            <div class="modal-body">
+                                                <div class="alert alert-info">
+                                                    <i class="bi bi-info-circle-fill"></i> Current Price:
+                                                    <strong>{{ "%.2f"|format(position.last_price) if position.last_price else 'Not Set' }}</strong>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="price_{{ position.symbol }}" class="form-label fw-bold">
+                                                        <i class="bi bi-currency-dollar"></i> New Last Price (MAD)
+                                                    </label>
+                                                    <input type="number" id="price_{{ position.symbol }}" step="0.01" min="0.01" name="last_price" class="form-control form-control-lg" placeholder="Ex: 250.50" autofocus required>
+                                                    <small class="form-text text-muted">
+                                                        <i class="bi bi-info-circle"></i> Entrez le nouveau prix du marché
+                                                    </small>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                                    <i class="bi bi-x-circle"></i> Cancel
+                                                </button>
+                                                <button type="submit" class="btn btn-success">
+                                                    <i class="bi bi-check-circle-fill"></i> Update Price
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-4 p-3 bg-light rounded">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="text-muted">
+                        <i class="bi bi-pie-chart-fill"></i> Portfolio Summary
+                    </h6>
+                    <p class="mb-0">
+                        <i class="bi bi-check-circle text-success"></i> Total Active Positions: <strong>{{ positions|length }}</strong> symbols
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <small class="text-muted">
+                        <i class="bi bi-calculator"></i> Formula: P&L = (Last Price - Avg Cost) × Quantity
+                    </small>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <img src="https://images.unsplash.com/photo-1642790551116-18e150f248e8?w=400&q=80" alt="Trading" class="img-fluid rounded mb-4" style="max-width: 300px; opacity: 0.8;">
+            <h4 class="text-muted">No Positions Yet</h4>
+            <p class="text-muted mb-4">Start building your portfolio by adding your first trade</p>
+            <a href="/trade/new" class="btn btn-success btn-lg">
+                <i class="bi bi-plus-circle-fill"></i> Add First Trade
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mt-4">
+    <div class="col-md-6 mb-3">
+        <a href="/trade/new" class="btn btn-success btn-lg w-100">
+            <i class="bi bi-plus-circle-fill"></i> Add New Trade
+        </a>
+    </div>
+    <div class="col-md-6 mb-3">
+        <a href="/trades" class="btn btn-primary btn-lg w-100">
+            <i class="bi bi-list-ul"></i> View All Trades
+        </a>
+    </div>
+</div>
+{% endblock %}
